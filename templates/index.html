@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>共识圈 · 日程记录</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --text:#1f2937; --muted:#6b7280;
+    --primary:#2563eb; --primary-d:#1d4ed8; --border:#e5e7eb;
+    --danger:#ef4444; --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       background:var(--bg);color:var(--text);line-height:1.6;padding-bottom:60px}
+  header{background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;padding:20px 0;box-shadow:var(--shadow)}
+  .wrap{max-width:820px;margin:0 auto;padding:0 16px}
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700}
+  .brand .dot{width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.25)}
+  .nav-actions{display:flex;gap:8px}
+  .btn{border:none;border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer;font-weight:600;transition:.15s}
+  .btn-primary{background:#fff;color:var(--primary)}
+  .btn-primary:hover{background:#eef2ff}
+  .btn-ghost{background:rgba(255,255,255,.15);color:#fff}
+  .btn-ghost:hover{background:rgba(255,255,255,.28)}
+  .btn-blue{background:var(--primary);color:#fff}
+  .btn-blue:hover{background:var(--primary-d)}
+  .btn-danger{background:var(--danger);color:#fff}
+  .btn-sm{padding:5px 10px;font-size:13px}
+  main{padding-top:22px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+  .stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center;box-shadow:var(--shadow)}
+  .stat .num{font-size:26px;font-weight:800;color:var(--primary)}
+  .stat .lbl{font-size:13px;color:var(--muted)}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .toolbar h2{font-size:16px;color:var(--muted);font-weight:600}
+  .date-group{margin-bottom:18px}
+  .date-head{font-weight:700;font-size:15px;color:var(--text);margin:10px 2px;padding-left:8px;border-left:3px solid var(--primary)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px;
+        box-shadow:var(--shadow);display:flex;align-items:flex-start;gap:12px}
+  .card.past{opacity:.6}
+  .card .body{flex:1;min-width:0}
+  .card .title{font-weight:700;font-size:16px;word-break:break-word}
+  .card .meta{font-size:13px;color:var(--muted);margin-top:4px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .card .note{font-size:14px;color:#374151;margin-top:6px;white-space:pre-wrap;word-break:break-word}
+  .badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;
+         background:color-mix(in srgb,var(--c) 15%,#fff);color:var(--c);
+         border:1px solid color-mix(in srgb,var(--c) 35%,#fff)}
+  .ops{display:flex;flex-direction:column;gap:6px}
+  .empty{text-align:center;color:var(--muted);padding:50px 20px;background:var(--card);border:1px dashed var(--border);border-radius:12px}
+  .flash{margin:0 0 14px;padding:10px 14px;border-radius:8px;font-size:14px}
+  .flash.success{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+  .flash.error{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+  /* modal */
+  .mask{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);align-items:center;justify-content:center;padding:16px;z-index:50}
+  .modal{background:#fff;border-radius:14px;width:100%;max-width:440px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .modal h3{margin-bottom:16px;font-size:18px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px;font-weight:600}
+  .field input,.field select,.field textarea{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit}
+  .field textarea{resize:vertical;min-height:64px}
+  .row{display:flex;gap:10px}.row .field{flex:1}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+  @media(max-width:560px){.stats{grid-template-columns:repeat(3,1fr);gap:8px}.stat .num{font-size:22px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <div class="brand"><span class="dot"></span> 共识圈 · 日程记录</div>
+    <div class="nav-actions">
+      {% if is_admin %}
+        <span style="align-self:center;font-size:13px;opacity:.9">管理中</span>
+        <a class="btn btn-ghost" href="{{ url_for('logout') }}">退出</a>
+      {% else %}
+        <button class="btn btn-primary" onclick="openLogin()">登录</button>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for cat, msg in messages %}
+        <div class="flash {{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div class="stats">
+    <div class="stat"><div class="num">{{ stats.total }}</div><div class="lbl">总日程</div></div>
+    <div class="stat"><div class="num">{{ stats.upcoming }}</div><div class="lbl">待办</div></div>
+    <div class="stat"><div class="num">{{ stats.past }}</div><div class="lbl">已完成</div></div>
+  </div>
+
+  <div class="toolbar">
+    <h2>全部日程</h2>
+    {% if is_admin %}<button class="btn btn-blue" onclick="openAdd()">+ 添加日程</button>{% endif %}
+  </div>
+
+  {% for group in groups %}
+    <div class="date-group">
+      <div class="date-head">{{ group.label }}</div>
+      {% for item in group.events %}
+        <div class="card {% if item.date.isoformat() < today.isoformat() %}past{% endif %}">
+          <div class="body">
+            <div class="title">{{ item.title }}</div>
+            <div class="meta">
+              <span class="badge" style="--c:{{ categories.get(item.category, '#6b7280') }}">{{ item.category or '其他' }}</span>
+              {% if item.time %}<span>🕒 {{ item.time }}</span>{% endif %}
+            </div>
+            {% if item.note %}<div class="note">{{ item.note }}</div>{% endif %}
+          </div>
+          {% if is_admin %}
+          <div class="ops">
+            <button class="btn btn-ghost btn-sm" style="color:var(--primary)" onclick="openEdit({{ item.id }})">编辑</button>
+            <form method="post" action="{{ url_for('delete', sid=item.id) }}" onsubmit="return confirm('确认删除该日程？');">
+              <button class="btn btn-ghost btn-sm" style="color:var(--danger)">删除</button>
+            </form>
+          </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">还没有日程，{% if is_admin %}点击右上角「添加日程」开始记录吧。{% else %}登录后即可添加。{% endif %}</div>
+  {% endfor %}
+</main>
+
+<!-- 登录弹窗 -->
+<div class="mask" id="loginMask">
+  <div class="modal">
+    <h3>管理员登录</h3>
+    <form method="post" action="{{ url_for('login') }}">
+      <div class="field">
+        <label>管理密码</label>
+        <input type="password" name="password" placeholder="请输入管理密码" required autofocus>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" style="color:var(--muted)" onclick="closeMask('loginMask')">取消</button>
+        <button type="submit" class="btn btn-blue">登录</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 添加 / 编辑弹窗 -->
+<div class="mask" id="formMask">
+  <div class="modal">
+    <h3 id="formTitle">添加日程</h3>
+    <form id="schedForm" method="post" action="/add">
+      <div class="field">
+        <label>标题 *</label>
+        <input type="text" name="title" id="f-title" maxlength="200" placeholder="例如：项目周会" required>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>日期 *</label>
+          <input type="date" name="date" id="f-date" required>
+        </div>
+        <div class="field">
+          <label>时间</label>
+          <input type="time" name="time" id="f-time">
+        </div>
+      </div>
+      <div class="field">
+        <label>分类</label>
+        <select name="category" id="f-category">
+          {% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label>备注</label>
+        <textarea name="note" id="f-note" placeholder="补充说明（可选）"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" style="color:var(--muted)" onclick="closeMask('formMask')">取消</button>
+        <button type="submit" class="btn btn-blue">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function openMask(id){document.getElementById(id).style.display='flex';}
+  function closeMask(id){document.getElementById(id).style.display='none';}
+  function openLogin(){openMask('loginMask');}
+  function openAdd(){
+    const f=document.getElementById('schedForm');
+    f.action='/add'; f.reset();
+    document.getElementById('formTitle').textContent='添加日程';
+    document.getElementById('f-date').value=new Date().toISOString().slice(0,10);
+    openMask('formMask');
+  }
+  function openEdit(id){
+    fetch('/api/schedules').then(r=>r.json()).then(data=>{
+      const it=data.find(x=>x.id===id); if(!it) return;
+      const f=document.getElementById('schedForm');
+      f.action='/edit/'+id;
+      document.getElementById('formTitle').textContent='编辑日程';
+      document.getElementById('f-title').value=it.title;
+      document.getElementById('f-date').value=it.date;
+      document.getElementById('f-time').value=it.time||'';
+      document.getElementById('f-category').value=it.category||'其他';
+      document.getElementById('f-note').value=it.note||'';
+      openMask('formMask');
+    });
+  }
+  // 点击遮罩空白处关闭
+  document.querySelectorAll('.mask').forEach(m=>{
+    m.addEventListener('click',e=>{ if(e.target===m) m.style.display='none'; });
+  });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.mask').forEach(m=>m.style.display='none'); });
+</script>
+</body>
+</html>
